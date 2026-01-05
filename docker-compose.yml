@@ -1,0 +1,18 @@
+version: '3.8'
+
+services:
+  ng12-assessor:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./chroma_db:/app/chroma_db
+      - ./service-account-key.json:/app/service-account-key.json:ro
+      - ./ng12-suspected-cancer.pdf:/app/ng12-suspected-cancer.pdf:ro
+    environment:
+      - GOOGLE_CLOUD_PROJECT=${GOOGLE_CLOUD_PROJECT}
+      - VERTEX_AI_LOCATION=${VERTEX_AI_LOCATION:-us-central1}
+      - GOOGLE_APPLICATION_CREDENTIALS=/app/service-account-key.json
+    env_file:
+      - .env
+    restart: unless-stopped

@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NG12 Cancer Risk Assessor</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #f5f5f5;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        h1 {
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+        
+        .subtitle {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #ddd;
+        }
+        
+        .tab {
+            padding: 12px 24px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            color: #666;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+        
+        .tab.active {
+            color: #2c3e50;
+            border-bottom-color: #3498db;
+        }
+        
+        .tab:hover {
+            color: #2c3e50;
+        }
+        
+        .tab-content {
+            display: none;
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        button {
+            background: #3498db;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background 0.3s;
+        }
+        
+        button:hover {
+            background: #2980b9;
+        }
+        
+        button:disabled {
+            background: #95a5a6;
+            cursor: not-allowed;
+        }
+        
+        .result {
+            margin-top: 30px;
+            padding: 20px;
+            background: #ecf0f1;
+            border-radius: 4px;
+            display: none;
+        }
+        
+        .result.show {
+            display: block;
+        }
+        
+        .result h3 {
+            margin-bottom: 15px;
+            color: #2c3e50;
+        }
+        
+        .risk-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+        
+        .risk-high {
+            background: #e74c3c;
+            color: white;
+        }
+        
+        .risk-medium {
+            background: #f39c12;
+            color: white;
+        }
+        
+        .risk-low {
+            background: #27ae60;
+            color: white;
+        }
+        
+        .citations {
+            margin-top: 20px;
+        }
+        
+        .citation {
+            background: white;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-left: 4px solid #3498db;
+            border-radius: 4px;
+        }
+        
+        .citation-header {
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 8px;
+        }
+        
+        .citation-text {
+            color: #555;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        
+        .chat-container {
+            display: flex;
+            flex-direction: column;
+            height: 600px;
+        }
+        
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f9f9f9;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+        
+        .message {
+            margin-bottom: 20px;
+            padding: 12px;
+            border-radius: 8px;
+            max-width: 80%;
+        }
+        
+        .message.user {
+            background: #3498db;
+            color: white;
+            margin-left: auto;
+        }
+        
+        .message.assistant {
+            background: white;
+            border: 1px solid #ddd;
+        }
+        
+        .message-role {
+            font-weight: 600;
+            margin-bottom: 6px;
+            font-size: 12px;
+            opacity: 0.8;
+        }
+        
+        .chat-input-group {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .chat-input-group input {
+            flex: 1;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+        
+        .error {
+            background: #e74c3c;
+            color: white;
+            padding: 15px;
+            border-radius: 4px;
+            margin-top: 15px;
+        }
+        
+        .patient-select {
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>NG12 Cancer Risk Assessor</h1>
+        <p class="subtitle">Clinical Decision Support System using NICE NG12 Guidelines</p>
+    </header>
+    
+    <div class="container">
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('assessment')">Risk Assessment</button>
+            <button class="tab" onclick="switchTab('chat')">Chat with Guidelines</button>
+        </div>
+        
+        <div id="assessment-tab" class="tab-content active">
+            <h2 style="margin-bottom: 20px;">Patient Risk Assessment</h2>
+            
+            <div class="form-group">
+                <label for="patient-id">Select Patient ID:</label>
+                <select id="patient-id">
+                    <option value="">-- Select a patient --</option>
+                    <option value="PT-101">PT-101 - John Doe (55, Male, Hemoptysis)</option>
+                    <option value="PT-102">PT-102 - Jane Smith (25, Female, Persistent cough)</option>
+                    <option value="PT-103">PT-103 - Robert Brown (45, Male, Persistent cough)</option>
+                    <option value="PT-104">PT-104 - Sarah Connor (35, Female, Dysphagia)</option>
+                    <option value="PT-105">PT-105 - Michael Chang (65, Male, Anaemia)</option>
+                    <option value="PT-106">PT-106 - Emily Blunt (18, Female, Fatigue)</option>
+                    <option value="PT-107">PT-107 - David Bowie (48, Male, Hoarseness)</option>
+                    <option value="PT-108">PT-108 - Alice Wonderland (32, Female, Breast lump)</option>
+                    <option value="PT-109">PT-109 - Tom Cruise (45, Male, Dyspepsia)</option>
+                    <option value="PT-110">PT-110 - Bruce Wayne (60, Male, Haematuria)</option>
+                </select>
+            </div>
+            
+            <button onclick="assessPatient()" id="assess-btn">Assess Patient</button>
+            
+            <div id="assessment-result" class="result">
+                <h3>Assessment Result</h3>
+                <div id="assessment-content"></div>
+            </div>
+        </div>
+        
+        <div id="chat-tab" class="tab-content">
+            <h2 style="margin-bottom: 20px;">Chat with NG12 Guidelines</h2>
+            
+            <div class="chat-container">
+                <div class="chat-messages" id="chat-messages">
+                    <p style="color: #666; text-align: center;">Ask questions about the NG12 cancer guidelines...</p>
+                </div>
+                
+                <div class="chat-input-group">
+                    <input 
+                        type="text" 
+                        id="chat-input" 
+                        placeholder="Ask a question about cancer referral criteria..."
+                        onkeypress="if(event.key === 'Enter') sendMessage()"
+                    >
+                    <button onclick="sendMessage()" id="send-btn">Send</button>
+                    <button onclick="clearChat()" style="background: #95a5a6;">Clear</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const sessionId = 'session_' + Date.now();
+        
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tabName + '-tab').classList.add('active');
+        }
+        
+        async function assessPatient() {
+            const patientId = document.getElementById('patient-id').value;
+            
+            if (!patientId) {
+                alert('Please select a patient');
+                return;
+            }
+            
+            const btn = document.getElementById('assess-btn');
+            btn.disabled = true;
+            btn.textContent = 'Assessing...';
+            
+            const resultDiv = document.getElementById('assessment-result');
+            const contentDiv = document.getElementById('assessment-content');
+            
+            try {
+                const response = await fetch(`/api/assess/${patientId}`, {
+                    method: 'POST'
+                });
+                
+                if (!response.ok) {
+                    throw new Error('Assessment failed');
+                }
+                
+                const data = await response.json();
+                
+                const riskClass = data.risk_level.toLowerCase().includes('high') ? 'risk-high' :
+                                 data.risk_level.toLowerCase().includes('medium') ? 'risk-medium' : 'risk-low';
+                
+                let html = `
+                    <div>
+                        <p><strong>Patient:</strong> ${data.patient_name} (${data.patient_id})</p>
+                        <p><strong>Risk Level:</strong> <span class="risk-badge ${riskClass}">${data.risk_level}</span></p>
+                        <p><strong>Recommendation:</strong> ${data.recommendation}</p>
+                    </div>
+                    <div style="margin-top: 20px;">
+                        <h4>Detailed Assessment:</h4>
+                        <p style="white-space: pre-wrap; line-height: 1.6;">${data.assessment}</p>
+                    </div>
+                `;
+                
+                if (data.citations && data.citations.length > 0) {
+                    html += '<div class="citations"><h4>Guideline Citations:</h4>';
+                    data.citations.forEach(citation => {
+                        html += `
+                            <div class="citation">
+                                <div class="citation-header">
+                                    ${citation.source} - Page ${citation.page} [${citation.chunk_id}]
+                                </div>
+                                <div class="citation-text">${citation.excerpt}</div>
+                            </div>
+                        `;
+                    });
+                    html += '</div>';
+                }
+                
+                contentDiv.innerHTML = html;
+                resultDiv.classList.add('show');
+                
+            } catch (error) {
+                contentDiv.innerHTML = `<div class="error">Error: ${error.message}</div>`;
+                resultDiv.classList.add('show');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Assess Patient';
+            }
+        }
+        
+        async function sendMessage() {
+            const input = document.getElementById('chat-input');
+            const message = input.value.trim();
+            
+            if (!message) return;
+            
+            const messagesDiv = document.getElementById('chat-messages');
+            const sendBtn = document.getElementById('send-btn');
+            
+            if (messagesDiv.querySelector('p[style*="text-align: center"]')) {
+                messagesDiv.innerHTML = '';
+            }
+            
+            messagesDiv.innerHTML += `
+                <div class="message user">
+                    <div class="message-role">You</div>
+                    <div>${message}</div>
+                </div>
+            `;
+            
+            input.value = '';
+            sendBtn.disabled = true;
+            
+            messagesDiv.innerHTML += '<div class="loading">Thinking...</div>';
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+            
+            try {
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        session_id: sessionId,
+                        message: message,
+                        top_k: 5
+                    })
+                });
+                
+                if (!response.ok) {
+                    throw new Error('Chat request failed');
+                }
+                
+                const data = await response.json();
+                
+                document.querySelector('.loading').remove();
+                
+                let citationsHtml = '';
+                if (data.citations && data.citations.length > 0) {
+                    citationsHtml = '<div class="citations" style="margin-top: 10px;">';
+                    data.citations.forEach(citation => {
+                        citationsHtml += `
+                            <div class="citation" style="margin-bottom: 8px; padding: 10px;">
+                                <div class="citation-header" style="font-size: 12px;">
+                                    Page ${citation.page} [${citation.chunk_id}]
+                                </div>
+                                <div class="citation-text" style="font-size: 12px;">${citation.excerpt}</div>
+                            </div>
+                        `;
+                    });
+                    citationsHtml += '</div>';
+                }
+                
+                messagesDiv.innerHTML += `
+                    <div class="message assistant">
+                        <div class="message-role">Assistant</div>
+                        <div style="white-space: pre-wrap;">${data.answer}</div>
+                        ${citationsHtml}
+                    </div>
+                `;
+                
+                messagesDiv.scrollTop = messagesDiv.scrollHeight;
+                
+            } catch (error) {
+                document.querySelector('.loading').remove();
+                messagesDiv.innerHTML += `
+                    <div class="message assistant">
+                        <div class="message-role">Error</div>
+                        <div class="error">Failed to get response: ${error.message}</div>
+                    </div>
+                `;
+            } finally {
+                sendBtn.disabled = false;
+            }
+        }
+        
+        async function clearChat() {
+            if (!confirm('Clear chat history?')) return;
+            
+            try {
+                await fetch(`/api/chat/${sessionId}`, {
+                    method: 'DELETE'
+                });
+                
+                document.getElementById('chat-messages').innerHTML = 
+                    '<p style="color: #666; text-align: center;">Ask questions about the NG12 cancer guidelines...</p>';
+                    
+            } catch (error) {
+                alert('Failed to clear chat: ' + error.message);
+            }
+        }
+    </script>
+</body>
+</html>
